@@ -34,16 +34,18 @@ footer{text-align:center;padding:30px 0 10px;font-weight:700}
 #player{display:none;position:fixed;inset:0;background:#002b50;z-index:9;flex-direction:column;color:#fff}
 #player.show{display:flex}
 .bar{display:flex;gap:8px;align-items:center;padding:10px}
-.bar h2{flex:1;font-size:1.05rem}
-.bar button,.bar a,.btn{background:#009cff;color:#fff;border-radius:12px;padding:9px 14px;text-decoration:none;font-weight:800}
-#stage{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center}
-#stage iframe{width:100%;height:100%;border:0;background:#fff}
+.bar h2{flex:1;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar button,.btn{background:#009cff;color:#fff;border-radius:12px;padding:9px 14px;font-weight:800}
+#stage{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;width:100%}
+#stage iframe{width:100%;height:100%;border:0;background:#fff;flex:1}
 .game{margin:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:12px}
 .hud{font-weight:800;font-size:1.1rem;text-align:center}
 .board{display:grid;gap:8px}
 .board>*{width:min(20vw,76px);aspect-ratio:1;border-radius:14px;background:#14466f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:900}
 .board>.on{background:#009cff}
 canvas{touch-action:none;background:#001a33;border-radius:14px;max-width:94vw;max-height:60vh}
+/* Fullscreen mode fixes */
+#player:fullscreen #stage iframe{height:100vh}
 </style>
 </head>
 <body>
@@ -60,7 +62,6 @@ canvas{touch-action:none;background:#001a33;border-radius:14px;max-width:94vw;ma
   <div class="bar">
     <button id="back">← Back</button>
     <h2 id="title"></h2>
-    <a id="ext" target="_blank" rel="noopener">New tab ↗</a>
     <button id="fs" aria-label="Fullscreen">⛶</button>
   </div>
   <div id="stage"></div>
@@ -68,7 +69,6 @@ canvas{touch-action:none;background:#001a33;border-radius:14px;max-width:94vw;ma
 
 <script>
 const $=id=>document.getElementById(id);
-// name, category, emoji, colour, url ya built-in function, big tile
 const games=[
  ["2048","Puzzle","🔢","#f59f45",g2048,1],
  ["Snake","Arcade","🐍","#18a76a",snake,1],
@@ -80,10 +80,14 @@ const games=[
  ["Tetris","Puzzle","🟦","#4f46e5","https://tetris.com/play-tetris"],
  ["Doodle Jump","Arcade","🚀","#65a30d","https://doodlegame.io/"],
  ["Pac-Man","Arcade","👻","#1e3a8a","https://pacman.platzh1rsch.ch/"],
- ["Sudoku","Puzzle","9️⃣","#0d9488","https://sudoku.com/"]
-  ["Om Nom Run","Arcade","🍬","#f59e0b","https://play.famobi.com/om-nom-run"],
+ ["Sudoku","Puzzle","9️⃣","#0d9488","https://sudoku.com/"],
+ ["Om Nom Run","Arcade","🍬","#f59e0b","https://play.famobi.com/om-nom-run"],
+ ["Helix Jump","Arcade","🌀","#8b5cf6","https://play.famobi.com/helix-jump"],
+ ["Penalty Shooters 2","Sports","⚽","#10b981","https://play.famobi.com/penalty-shooters-2"],
+ ["8 Ball Pool","Sports","🎱","#0f172a","https://play.famobi.com/8-ball-pool"],
+ ["Tower Crash 3D","Arcade","🗼","#ef4444","https://play.famobi.com/tower-crash-3d"]
 ];
-let cat="All",stop=()=>{},keys=null;
+let cat="All",stop=()=>{},keys=null,isOpen=false;
 
 function render(){
   const q=$("search").value.trim().toLowerCase();
@@ -99,7 +103,7 @@ function render(){
     return b;
   }));
 }
-["All","Arcade","Puzzle","2 Player"].forEach(c=>{
+["All","Arcade","Puzzle","2 Player","Sports"].forEach(c=>{
   const b=document.createElement("button");
   b.textContent=c;b.setAttribute("aria-pressed",c==cat);
   b.onclick=()=>{cat=c;[...$("cats").children].forEach(x=>x.setAttribute("aria-pressed",x==b));render()};
@@ -107,31 +111,45 @@ function render(){
 });
 
 function open_(g){
-  close_();
+  close_(false);
   $("title").textContent=g[0];
-  const url=typeof g[4]=="string";
-  $("ext").hidden=!url;
-  if(url){
-    $("ext").href=g[4];
+  if(typeof g[4]=="string"){
     const f=document.createElement("iframe");
-    f.src=g[4];f.title=g[0];f.allow="fullscreen";
+    f.src=g[4];f.title=g[0];f.allow="fullscreen; autoplay; encrypted-media";
+    f.allowFullscreen=true;
     $("stage").append(f);
   }else g[4]();
   $("player").classList.add("show");
   document.body.style.overflow="hidden";
+  isOpen=true;
   try{history.pushState({game:1},"")}catch(e){}
 }
-function close_(){
+function close_(popHistory=true){
   stop();stop=()=>{};keys=null;
   $("stage").replaceChildren();
   $("player").classList.remove("show");
   document.body.style.overflow="";
-  if(document.fullscreenElement)document.exitFullscreen();
+  isOpen=false;
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  if(popHistory && history.state?.game) history.back();
 }
-function back(){history.state?.game?history.back():close_()}
-addEventListener("popstate",close_);
+function back(){close_(false); if(history.state?.game) history.back();}
+addEventListener("popstate",()=>{if(isOpen)close_(false)});
 $("back").onclick=back;
-$("fs").onclick=()=>document.fullscreenElement?document.exitFullscreen():$("player").requestFullscreen?.();
+
+$("fs").onclick=async()=>{
+  const el=$("player");
+  try{
+    if(!document.fullscreenElement){
+      if(el.requestFullscreen) await el.requestFullscreen();
+      else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    }else{
+      if(document.exitFullscreen) await document.exitFullscreen();
+      else if(document.webkitExitFullscreen) document.webkitExitFullscreen();
+    }
+  }catch(e){console.warn("FS failed",e)}
+};
+
 $("search").oninput=render;
 $("random").onclick=()=>open_(games[Math.random()*games.length|0]);
 addEventListener("keydown",e=>{
@@ -253,7 +271,7 @@ function brick(){
   $("hud").textContent="Score: 0 · Paddle ko drag karein";
   const loop=now=>{
     raf=requestAnimationFrame(loop);
-    if(now-last<15)return; // 120Hz screen par double speed na ho
+    if(now-last<15)return;
     last=now;
     bx+=dx;by+=dy;
     if(bx<6||bx>314)dx=-dx;
