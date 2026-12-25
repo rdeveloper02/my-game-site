@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>MyGameSite: Play Free Online Games</title>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow-x:hidden}
 body{font-family:Nunito,system-ui,sans-serif;background:#83ffe7;color:#002b50;min-height:100vh;padding:12px}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;font-weight:800}
@@ -31,21 +32,45 @@ h1{font-size:1.25rem;margin:0 0 10px}
 @media(max-width:600px){#search{order:3;width:100%}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 footer{text-align:center;padding:30px 0 10px;font-weight:700}
-#player{display:none;position:fixed;inset:0;background:#002b50;z-index:9;flex-direction:column;color:#fff}
+
+/* ===== PLAYER FULL SCREEN MODE ===== */
+#player{display:none;position:fixed;inset:0;background:#002b50;z-index:9999;flex-direction:column;color:#fff;overflow:hidden}
 #player.show{display:flex}
-.bar{display:flex;gap:8px;align-items:center;padding:10px}
-.bar h2{flex:1;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{display:flex;gap:8px;align-items:center;padding:10px;background:#002b50;flex-shrink:0}
+.bar h2{flex:1;font-size:1.05rem}
 .bar button,.btn{background:#009cff;color:#fff;border-radius:12px;padding:9px 14px;font-weight:800}
-#stage{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;width:100%}
-#stage iframe{width:100%;height:100%;border:0;background:#fff;flex:1}
-.game{margin:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:12px}
-.hud{font-weight:800;font-size:1.1rem;text-align:center}
-.board{display:grid;gap:8px}
-.board>*{width:min(20vw,76px);aspect-ratio:1;border-radius:14px;background:#14466f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:900}
+#stage{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;position:relative}
+#stage iframe{width:100%;height:100%;border:0;background:#fff;position:absolute;inset:0}
+.game{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px}
+.hud{font-weight:800;font-size:1rem;text-align:center;color:#fff}
+.board{display:grid;gap:6px;justify-content:center}
+.board>*{width:min(18vw,70px);aspect-ratio:1;border-radius:12px;background:#14466f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:900}
 .board>.on{background:#009cff}
-canvas{touch-action:none;background:#001a33;border-radius:14px;max-width:94vw;max-height:60vh}
-/* Fullscreen mode fixes */
-#player:fullscreen #stage iframe{height:100vh}
+canvas{touch-action:none;background:#001a33;border-radius:12px;max-width:96vw;max-height:75vh}
+
+/* Hide fs button on mobile */
+@media(max-width:600px){#fs{display:none}}
+
+/* ===== POKI-LIKE DESKTOP VIEW (PC / Laptop / TV) ===== */
+@media(min-width:900px){
+  #player{background:#83ffe7;color:#002b50;z-index:9;padding:12px}
+  #player .bar{background:#fff;border-radius:20px;color:#002b50;padding:10px 14px;max-width:1400px;margin:0 auto 12px;width:100%}
+  #player .bar h2{color:#002b50}
+  #stage{flex-direction:row;align-items:flex-start;justify-content:flex-start;gap:14px;max-width:1400px;margin:0 auto;width:100%;overflow:auto;flex-wrap:wrap}
+  #player .game-frame-wrap{width:100%;max-width:960px;aspect-ratio:16/9;background:#002b50;border-radius:18px;overflow:hidden;flex-shrink:0;box-shadow:0 8px 24px #002b5020}
+  #player iframe{width:100%;height:100%;border:0;background:#002b50}
+  #player .side-games{width:100%;max-width:400px;flex:1;min-width:300px}
+  #player .side-games h3{font-size:1rem;margin-bottom:10px;color:#002b50}
+  #player .side-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px}
+  #player .side-card{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--c);box-shadow:0 4px 12px #002b5020;cursor:pointer;border:0;padding:0}
+  #player .side-card i{font-style:normal;font-size:2rem;display:block;padding-bottom:6px;filter:drop-shadow(0 4px 3px #0004)}
+  #player .side-card span{position:absolute;inset:auto 0 0;padding:12px 5px 5px;font-size:.7rem;color:#fff;background:linear-gradient(transparent,#000b);font-weight:800}
+  #player .side-card.big{grid-column:span 2;grid-row:span 2}
+  #player .side-card.big i{font-size:4rem}
+  #player .builtin-wrap{width:100%;max-width:960px;aspect-ratio:16/9;background:#002b50;border-radius:18px;overflow:hidden;flex-shrink:0;box-shadow:0 8px 24px #002b5020}
+  #player .game{height:100%;padding:16px}
+  #player canvas{max-height:90%}
+}
 </style>
 </head>
 <body>
@@ -88,6 +113,8 @@ const games=[
  ["Tower Crash 3D","Arcade","🗼","#ef4444","https://play.famobi.com/tower-crash-3d"]
 ];
 let cat="All",stop=()=>{},keys=null,isOpen=false;
+const isMobile=/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const isDesktop=!isMobile && window.innerWidth>=900;
 
 function render(){
   const q=$("search").value.trim().toLowerCase();
@@ -113,20 +140,67 @@ function render(){
 function open_(g){
   close_(false);
   $("title").textContent=g[0];
-  if(typeof g[4]=="string"){
-    const f=document.createElement("iframe");
-    f.src=g[4];f.title=g[0];f.allow="fullscreen; autoplay; encrypted-media";
-    f.allowFullscreen=true;
-    $("stage").append(f);
-  }else g[4]();
+  const stage=$("stage");
+  stage.innerHTML="";
+
+  if(isDesktop){
+    // Desktop Poki style: game on left, side games on right
+    const gameWrap=document.createElement("div");
+    gameWrap.className = typeof g[4]=="string" ? "game-frame-wrap" : "builtin-wrap";
+    stage.appendChild(gameWrap);
+
+    const side=document.createElement("div");
+    side.className="side-games";
+    side.innerHTML="<h3>🎮 More games</h3><div class='side-grid'></div>";
+    stage.appendChild(side);
+
+    if(typeof g[4]=="string"){
+      const f=document.createElement("iframe");
+      f.src=g[4];f.title=g[0];f.allow="fullscreen; autoplay; encrypted-media";f.allowFullscreen=true;
+      gameWrap.appendChild(f);
+    }else{
+      const tmp = document.createElement("div");
+      tmp.className="game";
+      gameWrap.appendChild(tmp);
+      g[4](tmp);
+    }
+
+    // Fill side games (other games of same category)
+    const sideGrid = side.querySelector(".side-grid");
+    const others = games.filter(x=>x!==g).sort((a,b)=> (a[1]==g[1]?0:1)-(b[1]==g[1]?0:1)).slice(0,8);
+    sideGrid.replaceChildren(...others.map(x=>{
+      const b=document.createElement("button");
+      b.className="side-card"+(x[5]?" big":"");
+      b.style.setProperty("--c",x[3]);
+      b.innerHTML=`<i>${x[2]}</i><span>${x[0]}</span>`;
+      b.onclick=()=>open_(x);
+      return b;
+    }));
+  } else {
+    // Mobile full screen direct game
+    if(typeof g[4]=="string"){
+      const f=document.createElement("iframe");
+      f.src=g[4];f.title=g[0];f.allow="fullscreen; autoplay; encrypted-media";f.allowFullscreen=true;
+      stage.appendChild(f);
+    }else{
+      g[4]();
+    }
+  }
+
   $("player").classList.add("show");
   document.body.style.overflow="hidden";
   isOpen=true;
+
+  if(isMobile){
+    const el=$("player");
+    if(el.requestFullscreen) el.requestFullscreen().catch(()=>{});
+    else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  }
   try{history.pushState({game:1},"")}catch(e){}
 }
 function close_(popHistory=true){
   stop();stop=()=>{};keys=null;
-  $("stage").replaceChildren();
+  $("stage").innerHTML="";
   $("player").classList.remove("show");
   document.body.style.overflow="";
   isOpen=false;
@@ -160,7 +234,12 @@ addEventListener("keydown",e=>{
 
 /* ---------- Built-in games ---------- */
 function shell(body,restart){
-  $("stage").innerHTML=`<div class="game"><div class="hud" id="hud"></div>${body}<button class="btn" id="again">New game</button></div>`;
+  const stage=$("stage");
+  if(isDesktop && stage.querySelector(".builtin-wrap")){
+    stage.querySelector(".builtin-wrap").innerHTML=`<div class="game"><div class="hud" id="hud"></div>${body}<button class="btn" id="again">New game</button></div>`;
+  } else {
+    stage.innerHTML=`<div class="game"><div class="hud" id="hud"></div>${body}<button class="btn" id="again">New game</button></div>`;
+  }
   $("again").onclick=()=>{stop();restart()};
 }
 function swipe(el){
